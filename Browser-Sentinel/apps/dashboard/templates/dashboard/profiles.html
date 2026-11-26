@@ -1,0 +1,69 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Profiles · BrowserSentinel{% endblock %}
+{% block content %}
+
+<section class="page-head fade-in">
+  <div>
+    <p class="eyebrow">Configuration</p>
+    <h1>Analysis profiles</h1>
+    <p class="page-subtitle">Rule packs and analyzer flags applied to uploaded packages.</p>
+  </div>
+  <a class="button button-ghost" href="{% url 'dashboard:upload' %}">Use a profile</a>
+</section>
+
+<section class="panel fade-in">
+  <form method="get" class="filter-bar" role="search">
+    <label class="sr-only" for="profile-search">Search profiles</label>
+    <input id="profile-search" type="search" name="q" value="{{ query }}" placeholder="Search name, slug, or rule pack" autocomplete="off" data-filter-input="profiles-table">
+    <button type="submit" class="button button-ghost button-small">Apply</button>
+    {% if query %}<a class="button button-ghost button-small" href="{% url 'dashboard:profiles' %}">Reset</a>{% endif %}
+  </form>
+
+  <div class="table-scroll">
+    <table class="data-table" id="profiles-table" data-filter-table="profiles-table">
+      <thead>
+        <tr>
+          <th>Profile</th>
+          <th>Rule pack</th>
+          <th>Scope</th>
+          <th>Analyzers</th>
+          <th>Max findings</th>
+          <th>Created</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for profile in profiles %}
+        <tr data-filter-row>
+          <td>
+            <strong>{{ profile.name }}</strong>
+            {% if profile.is_default %}<span class="default-badge">Default</span>{% endif %}
+            {% if profile.description %}<span class="cell-sub">{{ profile.description }}</span>{% endif %}
+          </td>
+          <td>
+            {% if profile.rule_pack %}
+            {{ profile.rule_pack.name }}
+            <span class="cell-sub">v{{ profile.rule_pack.version }}</span>
+            {% else %}<span class="muted">No dedicated pack</span>{% endif %}
+          </td>
+          <td>{{ profile.organization.name|default:"Global" }}</td>
+          <td>
+            <div class="flag-list">
+              {% if profile.enable_javascript %}<span class="flag-chip flag-on">JS</span>{% endif %}
+              {% if profile.enable_python_ast %}<span class="flag-chip flag-on">AST</span>{% endif %}
+              {% if profile.enable_semgrep %}<span class="flag-chip flag-on">Semgrep</span>{% endif %}
+              {% if profile.enable_privacy %}<span class="flag-chip flag-on">Privacy</span>{% endif %}
+              {% if not profile.enable_javascript and not profile.enable_python_ast and not profile.enable_semgrep and not profile.enable_privacy %}<span class="flag-chip">None</span>{% endif %}
+            </div>
+          </td>
+          <td>{{ profile.max_findings }}</td>
+          <td>{{ profile.created_at }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="table-empty">No analysis profiles are visible in this scope.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% endblock %}

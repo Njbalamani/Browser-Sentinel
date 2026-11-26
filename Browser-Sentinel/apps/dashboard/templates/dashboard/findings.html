@@ -1,0 +1,74 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Findings · BrowserSentinel{% endblock %}
+{% block content %}
+
+<section class="page-head fade-in">
+  <div>
+    <p class="eyebrow">Explorer</p>
+    <h1>Security findings</h1>
+    <p class="page-subtitle">Permission, static, and privacy signals unified across every package in scope.</p>
+  </div>
+  <a class="button button-ghost" href="{% url 'dashboard:packages' %}">Browse packages</a>
+</section>
+
+<section class="panel fade-in">
+  <form method="get" class="filter-bar" role="search">
+    <label class="sr-only" for="severity-filter">Filter by severity</label>
+    <select id="severity-filter" name="severity">
+      <option value="">All severities</option>
+      {% for value, label in severity_choices %}
+      <option value="{{ value }}"{% if severity_filter == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <label class="sr-only" for="type-filter">Filter by type</label>
+    <select id="type-filter" name="type">
+      <option value="">All types</option>
+      {% for value, label in type_choices %}
+      <option value="{{ value }}"{% if type_filter == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <label class="sr-only" for="finding-search">Filter findings</label>
+    <input id="finding-search" type="search" placeholder="Filter visible rows" autocomplete="off" data-filter-input="findings-table">
+    <button type="submit" class="button button-ghost button-small">Apply</button>
+    {% if severity_filter or type_filter %}<a class="button button-ghost button-small" href="{% url 'dashboard:findings' %}">Reset</a>{% endif %}
+  </form>
+
+  <div class="table-scroll">
+    <table class="data-table finding-table" id="findings-table" data-filter-table="findings-table">
+      <thead>
+        <tr>
+          <th>Severity</th>
+          <th>Type</th>
+          <th>Finding</th>
+          <th>Package</th>
+          <th>Location</th>
+          <th>Evidence</th>
+          <th>Recommendation</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for finding in findings %}
+        <tr data-filter-row>
+          <td><span class="severity-badge severity-{{ finding.severity }}">{{ finding.severity_label }}</span></td>
+          <td><span class="type-tag type-{{ finding.type_key }}">{{ finding.type }}</span></td>
+          <td>
+            <strong>{{ finding.title }}</strong>
+            {% if finding.suppressed %}<span class="badge-suppressed">Suppressed</span>{% endif %}
+            {% if can_suppress %}
+            <button type="button" class="button button-ghost button-small" data-suppress-finding data-kind="{{ finding.type_key }}" data-finding-id="{{ finding.finding_id }}">Suppress</button>
+            {% endif %}
+          </td>
+          <td><a class="table-link" href="{% url 'dashboard:package-detail' pk=finding.package_id %}">{{ finding.package_name }}</a></td>
+          <td><code>{{ finding.location|default:"—" }}</code></td>
+          <td><code class="evidence-cell">{{ finding.evidence|default:"—" }}</code></td>
+          <td>{{ finding.recommendation|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="table-empty">No findings match the current filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% endblock %}

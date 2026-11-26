@@ -1,0 +1,295 @@
+{% extends "dashboard/base.html" %}
+{% block title %}{{ package.original_name }} · BrowserSentinel{% endblock %}
+{% block content %}
+
+<section class="page-head fade-in" data-scan-page data-package-id="{{ package.pk }}" data-scan-status="{{ package.status }}" data-scan-progress="{{ latest_scan.progress|default:0 }}">
+  <div>
+    <p class="eyebrow">Package analysis</p>
+    <h1>{{ package.original_name }}</h1>
+    <p class="page-subtitle">Uploaded {{ package.uploaded_at }}{% if package.uploaded_by %} by {{ package.uploaded_by.username }}{% endif %}.</p>
+  </div>
+  <div class="page-actions">
+    <a class="button button-ghost" href="{% url 'dashboard:packages' %}">Back to packages</a>
+    <a class="button button-primary" href="{% url 'dashboard:upload' %}">New analysis</a>
+  </div>
+</section>
+
+<div class="detail-grid fade-in">
+  <section class="panel risk-panel">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Risk assessment</p>
+        <h2>Overall posture</h2>
+      </div>
+      <span class="panel-badge">{{ assessment.model_version|default:"No model" }}</span>
+    </div>
+    {% if assessment %}
+    <div class="risk-gauge-wrap">
+      <div class="risk-gauge risk-{{ assessment.level }}" style="--score: {{ assessment.score }};">
+        <div class="risk-gauge-inner">
+          <strong>{{ assessment.score }}</strong>
+          <span>/ 100</span>
+        </div>
+      </div>
+      <div class="risk-copy">
+        <span class="risk-tag risk-{{ assessment.level }}">{{ assessment.level|title }} risk</span>
+        <p>{{ assessment.summary }}</p>
+      </div>
+    </div>
+    {% if factors %}
+    <ul class="factor-list">
+      {% for key, value in factors %}
+      <li><span>{{ key|cut:'_'|title }}</span><strong>{{ value }}</strong></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% else %}
+    <div class="empty-state">
+      <span class="empty-icon" aria-hidden="true">◌</span>
+      <h3>No assessment yet</h3>
+      <p>Risk scoring appears after analysis completes.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Integrity</p>
+        <h2>Package metadata</h2>
+      </div>
+      <span class="status-pill status-{{ package.status }}" data-scan-pill>{{ package.get_status_display }}</span>
+    </div>
+    {% if latest_scan %}
+    <p class="cell-sub" data-scan-progress-label>
+      {{ latest_scan.stage|default:"queued"|title }} · {{ latest_scan.progress|default:0 }}%
+    </p>
+    {% endif %}
+    {% if package.error %}
+    <p class="alert alert-error" data-scan-error>{{ package.error }}</p>
+    {% endif %}
+    <dl class="metadata-grid">
+      <div><dt>Name</dt><dd>{{ package.original_name }}</dd></div>
+      <div><dt>Organization</dt><dd>{{ package.organization.name|default:"Unscoped" }}</dd></div>
+      <div><dt>Uploaded by</dt><dd>{{ package.uploaded_by.username|default:"System" }}</dd></div>
+      <div><dt>Profile</dt><dd>{{ package.profile.name|default:"Default resolution" }}</dd></div>
+      <div><dt>Size</dt><dd>{{ package.size_bytes|filesizeformat }}</dd></div>
+      <div><dt>Uploaded</dt><dd>{{ package.uploaded_at }}</dd></div>
+      <div class="metadata-wide"><dt>SHA-256</dt><dd><code class="hash-value">{{ package.sha256 }}</code></dd></div>
+      {% if version %}
+      <div><dt>Version label</dt><dd>{{ version.name }} {{ version.version }}</dd></div>
+      <div><dt>Manifest version</dt><dd>{{ version.manifest_version }}</dd></div>
+      <div><dt>Rule pack</dt><dd>{{ version.rule_pack_version|default:"Not recorded" }}</dd></div>
+      <div><dt>Analyzed</dt><dd>{{ version.created_at }}</dd></div>
+      {% endif %}
+    </dl>
+  </section>
+</div>
+
+<section class="panel compare-panel fade-in">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">Version comparison</p>
+      <h2>What changed</h2>
+    </div>
+    <span class="panel-badge">{{ comparison.new|length }} new · {{ comparison.resolved|length }} resolved</span>
+  </div>
+  <div class="factor-list">
+    <div><span>Score delta</span><strong>{{ comparison.score_delta|default:"—" }}</strong></div>
+    <div><span>Risk transition</span><strong>{{ comparison.level_delta|default:"—" }}</strong></div>
+    <div><span>Rule pack</span><strong>{{ comparison.rule_pack_versions.previous|default:"—" }} → {{ comparison.rule_pack_versions.current|default:"—" }}</strong></div>
+    <div><span>Unchanged findings</span><strong>{{ comparison.unchanged|length }}</strong></div>
+  </div>
+</section>
+
+<div class="detail-stack fade-in">
+  <details class="detail-section" open>
+    <summary>
+      <span>Access surface</span>
+      <span class="section-count">{{ permissions|length }} permissions · {{ host_permissions|length }} hosts</span>
+    </summary>
+    <div class="section-body">
+      {% if permissions or host_permissions %}
+      <div class="permission-block">
+        <h3>Declared permissions</h3>
+        <div class="chip-list">
+          {% for permission in permissions %}<span class="chip">{{ permission }}</span>{% empty %}<span class="muted">None declared</span>{% endfor %}
+        </div>
+      </div>
+      <div class="permission-block">
+        <h3>Host permissions</h3>
+        <div class="chip-list">
+          {% for host in host_permissions %}<span class="chip chip-gold">{{ host }}</span>{% empty %}<span class="muted">None declared</span>{% endfor %}
+        </div>
+      </div>
+      {% else %}
+      <div class="empty-state empty-state-compact">
+        <h3>No manifest access surface recorded</h3>
+        <p>Analysis has not produced manifest data yet.</p>
+      </div>
+      {% endif %}
+    </div>
+  </details>
+
+  {% for group in finding_groups %}
+  <details class="detail-section"{% if forloop.first %} open{% endif %}>
+    <summary>
+      <span>{{ group.label }}</span>
+      <span class="section-count">{{ group.rows|length }} findings</span>
+    </summary>
+    <div class="section-body">
+      {% if group.rows %}
+      <div class="table-scroll">
+        <table class="data-table finding-table" data-filter-table="findings-{{ group.key }}">
+          <thead>
+            <tr>
+              <th>Severity</th>
+              <th>Finding</th>
+              <th>Location</th>
+              <th>Evidence</th>
+              <th>Recommendation</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in group.rows %}
+            <tr>
+              <td><span class="severity-badge severity-{{ row.severity }}">{{ row.severity_label }}</span></td>
+              <td>
+                <strong>{{ row.title }}</strong>
+                {% if row.suppressed %}<span class="badge-suppressed">Suppressed</span>{% endif %}
+                {% if row.detail %}<span class="cell-sub">{{ row.detail }}</span>{% endif %}
+                {% if can_suppress %}
+                <button type="button" class="button button-ghost button-small" data-suppress-finding data-kind="{{ row.kind }}" data-finding-id="{{ row.finding_id }}">Suppress</button>
+                {% endif %}
+              </td>
+              <td><code>{{ row.location|default:"—" }}</code></td>
+              <td><code class="evidence-cell">{{ row.evidence|default:"—" }}</code></td>
+              <td>{{ row.recommendation|default:"—" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state empty-state-compact">
+        <h3>No {{ group.label|lower }} found</h3>
+        <p>This analyzer produced no entries for the selected package.</p>
+      </div>
+      {% endif %}
+    </div>
+  </details>
+  {% endfor %}
+
+  {% if manifest_findings %}
+  <details class="detail-section">
+    <summary>
+      <span>Manifest findings</span>
+      <span class="section-count">{{ manifest_findings|length }} findings</span>
+    </summary>
+    <div class="section-body">
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr><th>Severity</th><th>Rule</th><th>Message</th><th>Evidence</th></tr>
+          </thead>
+          <tbody>
+            {% for item in manifest_findings %}
+            <tr>
+              <td><span class="severity-badge severity-{{ item.severity }}">{{ item.severity|title }}</span></td>
+              <td><code>{{ item.rule_id|default:"manifest" }}</code></td>
+              <td>{{ item.message|default:item.title }}</td>
+              <td><code class="evidence-cell">{{ item.evidence|default:"—" }}</code></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+  {% endif %}
+
+  <details class="detail-section">
+    <summary>
+      <span>Recommendations</span>
+      <span class="section-count">{{ recommendations|length }} actions</span>
+    </summary>
+    <div class="section-body">
+      {% if recommendations %}
+      <div class="recommendation-grid">
+        {% for item in recommendations %}
+        <article class="recommendation-card">
+          <span class="priority-tag">P{{ item.priority }}</span>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.detail }}</p>
+          <span class="category-tag">{{ item.category }}</span>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state empty-state-compact">
+        <h3>No recommendations</h3>
+        <p>Guidance will appear with the next completed assessment.</p>
+      </div>
+      {% endif %}
+    </div>
+  </details>
+
+  <details class="detail-section">
+    <summary>
+      <span>Scan history</span>
+      <span class="section-count">{{ history|length }} events</span>
+    </summary>
+    <div class="section-body">
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr><th>Status</th><th>Triggered by</th><th>Started</th><th>Finished</th><th>Error</th></tr>
+          </thead>
+          <tbody>
+            {% for item in history %}
+            <tr>
+              <td><span class="status-pill status-{{ item.status }}">{{ item.status }}</span></td>
+              <td>{{ item.triggered_by.username|default:"System" }}</td>
+              <td>{{ item.started_at }}</td>
+              <td>{{ item.finished_at|default:"—" }}</td>
+              <td>{{ item.error|default:"—" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="table-empty">No scans recorded for this package.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+
+  <details class="detail-section report-print" open>
+    <summary>
+      <span>Reports</span>
+      <span class="section-count">{{ reports|length }} files</span>
+    </summary>
+    <div class="section-body">
+      {% if reports %}
+      <div class="report-list">
+        {% for report in reports %}
+        <article class="report-row">
+          <div>
+            <span class="report-format">{{ report.format|upper }}</span>
+            <strong>Generated {{ report.created_at }}</strong>
+            <span class="cell-sub">{% if report.generated_by %}by {{ report.generated_by.username }}{% else %}system generated{% endif %}</span>
+          </div>
+          <a class="button button-ghost button-small" href="{% url 'dashboard:report-download' pk=report.pk %}">Download</a>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state empty-state-compact">
+        <h3>No reports generated</h3>
+        <p>A PDF report is created after a successful analysis.</p>
+      </div>
+      {% endif %}
+    </div>
+  </details>
+</div>
+
+{% endblock %}

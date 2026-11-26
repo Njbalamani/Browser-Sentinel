@@ -1,0 +1,54 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Audit log · BrowserSentinel{% endblock %}
+{% block content %}
+
+<section class="page-head fade-in">
+  <div>
+    <p class="eyebrow">Governance</p>
+    <h1>Audit log</h1>
+    <p class="page-subtitle">A scoped trail of uploads, analysis events, downloads, and console actions.</p>
+  </div>
+  <span class="panel-badge">Read only</span>
+</section>
+
+<section class="panel fade-in">
+  <form method="get" class="filter-bar" role="search">
+    <label class="sr-only" for="audit-search">Search audit actions</label>
+    <input id="audit-search" type="search" name="q" value="{{ query }}" placeholder="Search action, target, or user" autocomplete="off" data-filter-input="audit-table">
+    <button type="submit" class="button button-ghost button-small">Apply</button>
+    {% if query %}<a class="button button-ghost button-small" href="{% url 'dashboard:audit' %}">Reset</a>{% endif %}
+  </form>
+
+  <div class="table-scroll">
+    <table class="data-table" id="audit-table" data-filter-table="audit-table">
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Action</th>
+          <th>User</th>
+          <th>Target</th>
+          <th>Organization</th>
+          <th>IP</th>
+          <th>Metadata</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr data-filter-row>
+          <td>{{ log.created_at }}</td>
+          <td><span class="action-tag">{{ log.action }}</span></td>
+          <td>{{ log.user.username|default:"System" }}</td>
+          <td><code>{{ log.target_type|default:"—" }}{% if log.target_id %} / {{ log.target_id|slice:":8" }}{% endif %}</code></td>
+          <td>{{ log.organization.name|default:"Unscoped" }}</td>
+          <td>{{ log.ip_address|default:"—" }}</td>
+          <td><code class="evidence-cell">{{ log.metadata|stringformat:'s'|truncatechars:120 }}</code></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="table-empty">No audit events match the current search.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Sign in · BrowserSentinel{% endblock %}
+{% block content %}
+
+<section class="auth-shell fade-in">
+  <div class="auth-intro">
+    <p class="eyebrow">Restricted access</p>
+    <h1>Security begins with visibility.</h1>
+    <p class="hero-subtitle">Sign in to review extension telemetry, risk assessments, and critical findings across your organization.</p>
+    <ul class="auth-points">
+      <li>Static analysis of extension archives</li>
+      <li>Permission and privacy intelligence</li>
+      <li>Continuous risk scoring and reports</li>
+    </ul>
+    <div class="auth-metrics">
+      <div><strong>Static</strong><span>Code is never executed</span></div>
+      <div><strong>Scoped</strong><span>Organization-level access</span></div>
+      <div><strong>Audited</strong><span>Every action recorded</span></div>
+    </div>
+  </div>
+
+  <div class="auth-card">
+    <div class="auth-card-head">
+      <span class="auth-glyph" aria-hidden="true">BS</span>
+      <h2>Sign in</h2>
+      <p>Use your BrowserSentinel credentials.</p>
+    </div>
+
+    {% if form.errors %}
+    <div class="auth-errors" role="alert">Check your username and password and try again.</div>
+    {% endif %}
+
+    <form method="post" action="{% url 'dashboard:login' %}" class="auth-form">
+      {% csrf_token %}
+      <label for="id_username">Username</label>
+      <input id="id_username" name="username" type="text" autocomplete="username" required autofocus>
+
+      <label for="id_password">Password</label>
+      <input id="id_password" name="password" type="password" autocomplete="current-password" required>
+
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit" class="button button-primary button-wide">Enter console</button>
+    </form>
+    <p class="auth-foot">Access is limited to authorized security personnel.</p>
+  </div>
+</section>
+
+{% endblock %}

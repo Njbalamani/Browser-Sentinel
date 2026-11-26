@@ -1,0 +1,72 @@
+rules:
+  - id: js-eval
+    languages:
+      - javascript
+    message: Direct eval execution can evaluate untrusted strings as JavaScript.
+    severity: ERROR
+    metadata:
+      category: dynamic-code
+      severity: HIGH
+      title: Direct eval call
+      recommendation: Remove eval and use static handlers or validated data structures.
+    pattern: eval(...)
+
+  - id: js-new-function
+    languages:
+      - javascript
+    message: The Function constructor evaluates string input as executable code.
+    severity: ERROR
+    metadata:
+      category: dynamic-code
+      severity: HIGH
+      title: Dynamic Function constructor
+      recommendation: Replace generated functions with predefined handlers.
+    pattern: new Function(...)
+
+  - id: js-inner-html
+    languages:
+      - javascript
+    message: Assigning to innerHTML can inject untrusted markup into the DOM.
+    severity: WARNING
+    metadata:
+      category: dom
+      severity: MEDIUM
+      title: HTML injection sink
+      recommendation: Use textContent or sanitize markup before assigning it.
+    pattern: $OBJECT.innerHTML = $VALUE
+
+  - id: js-fetch-remote
+    languages:
+      - javascript
+    message: Fetching a remote http or https endpoint can expose data outside the extension.
+    severity: WARNING
+    metadata:
+      category: network
+      severity: MEDIUM
+      title: Remote fetch endpoint
+      recommendation: Use explicit allowlisted endpoints and transmit only required data.
+    pattern-regex: 'fetch\s*\(\s*(["'']|`)https?://'
+
+  - id: js-chrome-cookies-getall
+    languages:
+      - javascript
+    message: Enumerating cookies can expose session identifiers and authentication state.
+    severity: ERROR
+    metadata:
+      category: browser-api
+      severity: HIGH
+      title: Chrome cookie enumeration
+      recommendation: Restrict cookie queries to specific origins and avoid exporting cookie values.
+    pattern: chrome.cookies.getAll(...)
+
+  - id: js-chrome-webrequest-onbeforerequest
+    languages:
+      - javascript
+    message: Registering a webRequest listener can observe network activity across matching hosts.
+    severity: WARNING
+    metadata:
+      category: browser-api
+      severity: MEDIUM
+      title: WebRequest listener
+      recommendation: Limit listeners to specific hosts or use declarativeNetRequest.
+    pattern: chrome.webRequest.onBeforeRequest.addListener(...)

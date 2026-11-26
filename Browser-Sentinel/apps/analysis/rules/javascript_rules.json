@@ -1,0 +1,131 @@
+{
+  "version": "2026.11-professional",
+  "javascript_rules": [
+    {
+      "id": "js.eval",
+      "category": "dynamic-code",
+      "severity": "high",
+      "title": "Dynamic code execution with eval",
+      "message": "The file uses eval, which executes a string as JavaScript.",
+      "pattern": "\\beval\\s*\\(",
+      "recommendation": "Replace eval with static code paths and validate any structured input explicitly."
+    },
+    {
+      "id": "js.new-function",
+      "category": "dynamic-code",
+      "severity": "high",
+      "title": "Dynamic function construction",
+      "message": "The file constructs a function from a string at runtime.",
+      "pattern": "\\bnew\\s+Function\\s*\\(",
+      "recommendation": "Define functions statically and avoid building executable strings."
+    },
+    {
+      "id": "js.string-timer",
+      "category": "dynamic-code",
+      "severity": "high",
+      "title": "String argument passed to a timer",
+      "message": "A timer receives a string that may be evaluated as code.",
+      "pattern": "\\b(setTimeout|setInterval)\\s*\\(\\s*[\"'`]",
+      "recommendation": "Pass a function reference to timers instead of executable strings."
+    },
+    {
+      "id": "js.document-write",
+      "category": "dom",
+      "severity": "medium",
+      "title": "Document write usage",
+      "message": "The file writes raw markup into the document stream.",
+      "pattern": "\\bdocument\\.write\\s*\\(",
+      "recommendation": "Use safe DOM APIs and avoid injecting untrusted markup."
+    },
+    {
+      "id": "js-inner-html",
+      "category": "dom",
+      "severity": "medium",
+      "title": "Raw HTML injection",
+      "message": "The file assigns content to innerHTML or outerHTML.",
+      "pattern": "\\b(innerHTML|outerHTML)\\s*=",
+      "recommendation": "Use textContent or sanitize markup before assignment."
+    },
+    {
+      "id": "js.insert-adjacent-html",
+      "category": "dom",
+      "severity": "medium",
+      "title": "Adjacent HTML injection",
+      "message": "The file inserts raw HTML adjacent to an element.",
+      "pattern": "\\binsertAdjacentHTML\\s*\\(",
+      "recommendation": "Avoid injecting untrusted HTML and prefer safe DOM node construction."
+    },
+    {
+      "id": "js.remote-fetch",
+      "category": "network",
+      "severity": "medium",
+      "title": "Remote network request",
+      "message": "The file issues a network request to a remote endpoint.",
+      "pattern": "\\b(fetch|XMLHttpRequest)\\s*\\(?[\"'`]?https?://",
+      "recommendation": "Confirm the destination is necessary, expected, and documented in the privacy policy."
+    },
+    {
+      "id": "js.cookies",
+      "category": "browser-api",
+      "severity": "high",
+      "title": "Cookie access API usage",
+      "message": "The file accesses browser cookies through the extension API.",
+      "pattern": "\\bchrome\\.cookies\\.(getAll|get|set|remove)\\s*\\(",
+      "recommendation": "Restrict cookie access to specific origins and explain why it is required."
+    },
+    {
+      "id": "js.tabs-query",
+      "category": "browser-api",
+      "severity": "medium",
+      "title": "Tab information access",
+      "message": "The file queries tab metadata, which can reveal browsing context.",
+      "pattern": "\\bchrome\\.tabs\\.(query|get|getCurrent)\\s*\\(",
+      "recommendation": "Limit tab queries to the minimum fields and origins needed for the feature."
+    },
+    {
+      "id": "js.scripting",
+      "category": "browser-api",
+      "severity": "high",
+      "title": "Script injection API usage",
+      "message": "The file uses the scripting API to inject code into pages.",
+      "pattern": "\\bchrome\\.scripting\\.executeScript\\s*\\(",
+      "recommendation": "Limit injection targets and bundle injected code statically."
+    },
+    {
+      "id": "js.downloads",
+      "category": "browser-api",
+      "severity": "medium",
+      "title": "Download API usage",
+      "message": "The file initiates downloads through the extension API.",
+      "pattern": "\\bchrome\\.downloads\\.(download|open|search)\\s*\\(",
+      "recommendation": "Confirm download behavior is expected and initiated by explicit user action."
+    },
+    {
+      "id": "js.clipboard",
+      "category": "privacy",
+      "severity": "high",
+      "title": "Clipboard access",
+      "message": "The file reads or writes clipboard content.",
+      "pattern": "\\bnavigator\\.clipboard\\.(readText|writeText)\\s*\\(",
+      "recommendation": "Require explicit user intent before accessing clipboard data."
+    },
+    {
+      "id": "js.location-write",
+      "category": "navigation",
+      "severity": "medium",
+      "title": "Programmatic navigation",
+      "message": "The file changes the current page location programmatically.",
+      "pattern": "\\b(location\\.href|window\\.location)\\s*=",
+      "recommendation": "Restrict navigation to known destinations and validated values."
+    },
+    {
+      "id": "js.obfuscation",
+      "category": "obfuscation",
+      "severity": "medium",
+      "title": "Obfuscation indicator",
+      "message": "The file contains character-code decoding that may hide behavior.",
+      "pattern": "\\bString\\.fromCharCode\\s*\\(",
+      "recommendation": "Review the decoded contents and avoid runtime-generated executable strings."
+    }
+  ]
+}

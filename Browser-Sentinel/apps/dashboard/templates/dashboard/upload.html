@@ -1,0 +1,82 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Upload package · BrowserSentinel{% endblock %}
+{% block content %}
+
+<section class="page-head fade-in">
+  <div>
+    <p class="eyebrow">Intake</p>
+    <h1>Upload extension package</h1>
+    <p class="page-subtitle">Submit a browser extension ZIP for static analysis. Archives are validated, hashed, and scanned without executing code.</p>
+  </div>
+  <a class="button button-ghost" href="{% url 'dashboard:packages' %}">View queue</a>
+</section>
+
+<div class="upload-grid fade-in">
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">New analysis</p>
+        <h2>Select an archive</h2>
+      </div>
+      <span class="panel-badge">Max {{ max_upload_mb }} MB</span>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="upload-form" data-upload-form>
+      {% csrf_token %}
+      <label class="dropzone" for="id_file" data-dropzone>
+        <input id="id_file" type="file" name="file" accept=".zip,application/zip" required data-file-input>
+        <span class="dropzone-icon" aria-hidden="true">↑</span>
+        <strong data-file-name>Drop a ZIP archive here</strong>
+        <span class="dropzone-hint" data-file-size>or click to browse · .zip only · up to {{ max_upload_mb }} MB</span>
+      </label>
+
+      <label class="field-label" for="id_profile">Analysis profile</label>
+      <select id="id_profile" name="profile_id" class="field-control">
+        <option value="">Default profile for this organization</option>
+        {% for profile in profiles %}
+        <option value="{{ profile.pk }}"{% if selected_profile_id == profile.pk|stringformat:'s' %} selected{% endif %}>
+          {{ profile.name }}{% if profile.rule_pack %} · {{ profile.rule_pack.name }} v{{ profile.rule_pack.version }}{% endif %}{% if profile.is_default %} · default{% endif %}
+        </option>
+        {% empty %}
+        <option value="">No additional profiles available</option>
+        {% endfor %}
+      </select>
+
+      <div class="form-actions">
+        <button type="submit" class="button button-primary">Upload and analyze</button>
+        <span class="form-note">A SHA-256 digest is recorded for every upload.</span>
+      </div>
+    </form>
+  </section>
+
+  <aside class="upload-side">
+    <section class="panel safety-callout">
+      <p class="eyebrow">Safety statement</p>
+      <h2>Static-only analysis</h2>
+      <p>Extension code is parsed as data. BrowserSentinel never installs, imports, evaluates, or executes uploaded code, and it makes no live requests to endpoints found in a sample.</p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Try a sample</p>
+          <h2>Sample packages</h2>
+        </div>
+      </div>
+      <div class="sample-list">
+        {% for sample in samples %}
+        <a class="sample-card" href="{% url 'dashboard:sample-download' name=sample.name %}" download>
+          <span class="sample-icon" aria-hidden="true">ZIP</span>
+          <span class="sample-copy">
+            <strong>{{ sample.label }}</strong>
+            <span>{{ sample.description }}</span>
+          </span>
+          <span class="sample-arrow" aria-hidden="true">↓</span>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+  </aside>
+</div>
+
+{% endblock %}

@@ -1,0 +1,132 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="BrowserSentinel security analytics for browser extensions">
+  <title>{% block title %}BrowserSentinel{% endblock %}</title>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="stylesheet" href="{% static 'dashboard/css/style.css' %}">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script defer src="https://unpkg.com/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script defer src="{% static 'dashboard/js/app.js' %}"></script>
+</head>
+<body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+  {% with current=request.resolver_match.url_name %}
+  <div class="app-shell">
+    {% if user.is_authenticated %}
+    <aside class="sidebar" id="app-sidebar" aria-label="Console navigation">
+      <div class="sidebar-head">
+        <a class="brand" href="{% url 'dashboard:dashboard' %}">
+          <span class="brand-mark" aria-hidden="true">BS</span>
+          <span class="brand-name">Browser<span>Sentinel</span></span>
+        </a>
+        <p class="sidebar-caption">Security console</p>
+      </div>
+
+      <nav class="side-nav">
+        <a class="side-link{% if current == 'dashboard' %} active{% endif %}" href="{% url 'dashboard:dashboard' %}">
+          <span class="side-glyph" aria-hidden="true">◈</span><span>Overview</span>
+        </a>
+        <a class="side-link{% if current == 'upload' %} active{% endif %}" href="{% url 'dashboard:upload' %}">
+          <span class="side-glyph" aria-hidden="true">↑</span><span>Upload</span>
+        </a>
+        <a class="side-link{% if current == 'packages' or current == 'package-detail' %} active{% endif %}" href="{% url 'dashboard:packages' %}">
+          <span class="side-glyph" aria-hidden="true">▤</span><span>Packages</span>
+        </a>
+        <a class="side-link{% if current == 'findings' %} active{% endif %}" href="{% url 'dashboard:findings' %}">
+          <span class="side-glyph" aria-hidden="true">◎</span><span>Findings</span>
+        </a>
+        <a class="side-link{% if current == 'reports' or current == 'report-download' %} active{% endif %}" href="{% url 'dashboard:reports' %}">
+          <span class="side-glyph" aria-hidden="true">▣</span><span>Reports</span>
+        </a>
+        <a class="side-link{% if current == 'profiles' %} active{% endif %}" href="{% url 'dashboard:profiles' %}">
+          <span class="side-glyph" aria-hidden="true">◇</span><span>Profiles</span>
+        </a>
+        {% if user.is_superuser or user.role == 'owner' or user.role == 'admin' %}
+        <a class="side-link{% if current == 'audit' %} active{% endif %}" href="{% url 'dashboard:audit' %}">
+          <span class="side-glyph" aria-hidden="true">◷</span><span>Audit log</span>
+        </a>
+        {% endif %}
+      </nav>
+
+      <div class="sidebar-foot">
+        <a class="side-link side-link-quiet" href="/api/docs/">
+          <span class="side-glyph" aria-hidden="true">↗</span><span>API docs</span>
+        </a>
+        <div class="sidebar-status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Static analysis only</span>
+        </div>
+      </div>
+    </aside>
+    <div class="sidebar-overlay" data-sidebar-close aria-hidden="true"></div>
+    {% endif %}
+
+    <div class="app-main">
+      <header class="site-header topbar">
+        <div class="topbar-inner">
+          {% if user.is_authenticated %}
+          <button class="menu-toggle" type="button" data-sidebar-toggle aria-controls="app-sidebar" aria-expanded="false" aria-label="Toggle navigation">
+            <span aria-hidden="true">≡</span>
+          </button>
+          {% endif %}
+          <a class="topbar-brand" href="{% url 'dashboard:dashboard' %}">
+            <span class="topbar-brand-mark" aria-hidden="true">BS</span>
+            <span class="topbar-brand-name">BrowserSentinel</span>
+          </a>
+
+          {% if user.is_authenticated %}
+          <form class="topbar-search" action="{% url 'dashboard:packages' %}" method="get" role="search">
+            <label class="sr-only" for="global-search">Search packages</label>
+            <input id="global-search" type="search" name="q" placeholder="Search packages by name or SHA-256" autocomplete="off">
+            <button type="submit" aria-label="Search">Search</button>
+          </form>
+          <div class="topbar-actions">
+            <span class="role-badge">{% if user.is_superuser %}Superuser{% else %}{{ user.get_role_display }}{% endif %}</span>
+            <span class="topbar-user">{{ user.username }}</span>
+            <form action="{% url 'dashboard:logout' %}" method="post" class="logout-form">
+              {% csrf_token %}
+              <button type="submit" class="button button-ghost button-small">Sign out</button>
+            </form>
+          </div>
+          {% else %}
+          <div class="topbar-actions">
+            <span class="role-badge">Restricted access</span>
+            <a class="button button-ghost button-small" href="{% url 'dashboard:login' %}">Sign in</a>
+          </div>
+          {% endif %}
+        </div>
+      </header>
+
+      <main class="page-shell">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="{% url 'dashboard:dashboard' %}">Console</a>
+          <span aria-hidden="true">/</span>
+          <span>{{ current|default:'console'|cut:'_'|cut:'-'|title }}</span>
+        </nav>
+
+        {% if messages %}
+        <div class="messages" role="status">
+          {% for message in messages %}
+          <div class="message message-{{ message.tags }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="site-footer">
+        <span>BrowserSentinel</span>
+        <span>Extension intelligence, in real time.</span>
+      </footer>
+    </div>
+  </div>
+  {% endwith %}
+</body>
+</html>

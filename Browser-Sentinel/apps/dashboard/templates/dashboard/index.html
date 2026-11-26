@@ -1,0 +1,209 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Overview · BrowserSentinel{% endblock %}
+{% block content %}
+
+{{ chart_payload|json_script:"bs-dashboard-data" }}
+
+<section class="hero fade-in">
+  <div class="hero-copy">
+    <p class="eyebrow">Threat intelligence workspace</p>
+    <h1>BrowserSentinel</h1>
+    <p class="hero-subtitle">Inspect every permission, trace every script, and quantify the risk of the extensions your organization trusts.</p>
+    <div class="hero-actions">
+      <a class="button button-primary" href="{% url 'dashboard:upload' %}">Upload package</a>
+      <a class="button button-ghost" href="{% url 'dashboard:packages' %}">View packages</a>
+    </div>
+  </div>
+  <div class="scene-frame">
+    <div id="security-scene" aria-label="Animated security visualization"></div>
+    <span class="scene-caption">Live telemetry · encrypted analysis</span>
+  </div>
+</section>
+
+{% if total_extensions == 0 %}
+<section class="empty-banner fade-in">
+  <h2>No extensions analyzed yet</h2>
+  <p>Upload a ZIP package to populate your security overview. Analysis is static-only and never executes extension code.</p>
+</section>
+{% endif %}
+
+<section class="stats-grid fade-in" aria-label="Security metrics">
+  <article class="stat-card">
+    <span class="stat-label">Total extensions</span>
+    <strong class="stat-value">{{ total_extensions }}</strong>
+    <span class="stat-foot">Packages in scope</span>
+  </article>
+  <article class="stat-card stat-critical">
+    <span class="stat-label">Critical findings</span>
+    <strong class="stat-value">{{ critical_findings }}</strong>
+    <span class="stat-foot">Across all analyzers</span>
+  </article>
+  <article class="stat-card stat-gold">
+    <span class="stat-label">High-risk permissions</span>
+    <strong class="stat-value">{{ high_risk_permissions }}</strong>
+    <span class="stat-foot">High &amp; critical access</span>
+  </article>
+  <article class="stat-card">
+    <span class="stat-label">Privacy indicators</span>
+    <strong class="stat-value">{{ privacy_indicators }}</strong>
+    <span class="stat-foot">Data exposure signals</span>
+  </article>
+  <article class="stat-card">
+    <span class="stat-label">Vulnerable patterns</span>
+    <strong class="stat-value">{{ vulnerable_patterns }}</strong>
+    <span class="stat-foot">Static scan matches</span>
+  </article>
+</section>
+
+<section class="panel-grid fade-in">
+  <article class="panel panel-chart">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Distribution</p>
+        <h2>Risk levels</h2>
+      </div>
+      <span class="panel-badge">Assessments</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="risk-chart"
+              data-critical="{{ risk_levels.critical }}"
+              data-high="{{ risk_levels.high }}"
+              data-medium="{{ risk_levels.medium }}"
+              data-low="{{ risk_levels.low }}"
+              aria-label="Risk level distribution"></canvas>
+    </div>
+    <ul class="chart-legend">
+      <li><span class="dot dot-critical"></span>Critical {{ risk_levels.critical }}</li>
+      <li><span class="dot dot-high"></span>High {{ risk_levels.high }}</li>
+      <li><span class="dot dot-medium"></span>Medium {{ risk_levels.medium }}</li>
+      <li><span class="dot dot-low"></span>Low {{ risk_levels.low }}</li>
+    </ul>
+  </article>
+
+  <article class="panel panel-chart">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Severity</p>
+        <h2>Finding distribution</h2>
+      </div>
+      <span class="panel-badge">All types</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="severity-chart" aria-label="Findings by severity"></canvas>
+    </div>
+    <ul class="chart-legend">
+      <li>Critical {{ severity_distribution.critical }}</li>
+      <li>High {{ severity_distribution.high }}</li>
+      <li>Medium {{ severity_distribution.medium }}</li>
+      <li>Low {{ severity_distribution.low }}</li>
+      <li>Info {{ severity_distribution.info }}</li>
+    </ul>
+  </article>
+
+  <article class="panel panel-chart">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Chronicle</p>
+        <h2>Scan activity</h2>
+      </div>
+      <span class="panel-badge">14 days</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="activity-chart" aria-label="Scans started in the last fourteen days"></canvas>
+    </div>
+  </article>
+</section>
+
+<section class="panel-grid fade-in">
+  <article class="panel panel-network">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Relationship map</p>
+        <h2>Permission network</h2>
+      </div>
+      <span class="panel-badge">Live</span>
+    </div>
+    <canvas id="permission-network" width="760" height="330" aria-label="Animated permission network"></canvas>
+    {% if not high_risk_permissions and not privacy_indicators %}
+      <p class="panel-empty">No permission signals to plot yet.</p>
+    {% endif %}
+  </article>
+
+  <article class="panel">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Queue</p>
+        <h2>Recent packages</h2>
+      </div>
+      <a class="text-link" href="{% url 'dashboard:packages' %}">All packages</a>
+    </div>
+    <ul class="compact-list">
+      {% for package in recent_packages %}
+      <li>
+        <a class="compact-name" href="{% url 'dashboard:package-detail' pk=package.id %}">{{ package.original_name }}</a>
+        <span class="status-pill status-{{ package.status }}">{{ package.status }}</span>
+      </li>
+      {% empty %}
+      <li class="panel-empty">No packages uploaded in this scope.</li>
+      {% endfor %}
+    </ul>
+  </article>
+</section>
+
+<section class="panel-grid fade-in">
+  <article class="panel">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Evaluations</p>
+        <h2>Recent assessments</h2>
+      </div>
+      <a class="text-link" href="{% url 'dashboard:findings' %}">Explore findings</a>
+    </div>
+    <ul class="compact-list">
+      {% for assessment in recent_assessments %}
+      <li>
+        <a class="compact-name" href="{% url 'dashboard:package-detail' pk=assessment.package_id %}">{{ assessment.name }} {{ assessment.version }}</a>
+        <span class="risk-tag risk-{{ assessment.level }}">{{ assessment.level }} · {{ assessment.score }}</span>
+      </li>
+      {% empty %}
+      <li class="panel-empty">No risk assessments available yet.</li>
+      {% endfor %}
+    </ul>
+  </article>
+
+  <article class="panel">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Chronicle</p>
+        <h2>Recent activity</h2>
+      </div>
+      <span class="panel-badge">Last 10</span>
+    </div>
+    <div class="table-scroll">
+      <table class="data-table" data-filter-table="dashboard-activity">
+        <thead>
+          <tr>
+            <th>Package</th>
+            <th>Status</th>
+            <th>Started</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in recent_activity %}
+          <tr>
+            <td>{{ item.package_name }}</td>
+            <td><span class="status-pill status-{{ item.status }}">{{ item.status }}</span></td>
+            <td>{{ item.started_at }}</td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="3" class="table-empty">No scans recorded. Analysis requests will appear here.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+</section>
+
+{% endblock %}
